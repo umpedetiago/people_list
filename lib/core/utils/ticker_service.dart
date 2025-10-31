@@ -40,7 +40,7 @@ class TickerService {
   }
 
   void _onTick(Duration elapsed) {
-    if (elapsed.inMilliseconds % 5000 == 0) {
+    if (elapsed.inMilliseconds % 500 == 0) {
       _fetchRandomUser();
     }
   }
