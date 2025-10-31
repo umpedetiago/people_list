@@ -10,7 +10,9 @@ Um aplicativo Flutter que consome informações de pessoas através da API públ
 - ✅ Cada item é clicável e leva à tela de detalhes
 - ✅ Botão com ícone de banco de dados para acessar usuários salvos
 - ✅ Botão para buscar usuário imediatamente
-- ✅ Persistência automática de todos os usuários obtidos
+- ✅ Carrega usuários já salvos ao abrir o app
+- ✅ Persistência somente quando o usuário marcar como salvo
+- ✅ Usuários buscados pelo ticker ficam apenas em memória
 
 ### ✅ Tela de Detalhes (DetailsView)
 - ✅ Exibe todas as informações da pessoa selecionada
@@ -24,6 +26,7 @@ Um aplicativo Flutter que consome informações de pessoas através da API públ
 - ✅ Remoção de usuários da persistência
 - ✅ Opção para limpar todos os usuários salvos
 - ✅ Atualização automática quando usuários são removidos
+- ✅ Ao navegar para esta tela, o app pausa ticker/comandos para evitar conflitos
 
 ## 🏗️ Arquitetura
 
@@ -40,7 +43,7 @@ lib/
 │   ├── services/
 │   │   └── api_service.dart         # Cliente HTTP usando Dio
 │   └── utils/
-│       └── ticker_service.dart      # Serviço para requisições automáticas
+│       └── ticker_service.dart      # Serviço para requisições automáticas (somente memória)
 ├── features/
 │   ├── home/
 │   │   ├── view/
@@ -79,8 +82,8 @@ dependencies:
     sdk: flutter
   dio: ^5.4.0
   shared_preferences: ^2.2.2
-  provider: ^6.1.1
   json_annotation: ^4.8.1
+  auto_injector: ^2.1.1
 
 dev_dependencies:
   flutter_test:
@@ -105,7 +108,11 @@ dev_dependencies:
 
 3. **Gere os arquivos de serialização JSON**
    ```bash
-   dart run build_runner build
+   flutter pub run build_runner build --delete-conflicting-outputs
+   ```
+   Ou mantenha observando mudanças:
+   ```bash
+   flutter pub run build_runner watch --delete-conflicting-outputs
    ```
 
 4. **Execute o aplicativo**
@@ -123,21 +130,21 @@ dev_dependencies:
 | 🧩 MVVM | ✅ | Separação clara entre View, ViewModel e Model |
 | 🧭 Repository Strategy | ✅ | UserRepository abstrai origem dos dados |
 | 🔄 Controle de Estado | ✅ | Provider com ChangeNotifier |
-| ⏱️ Ticker | ✅ | TickerService para requisições automáticas |
+| ⏱️ Ticker | ✅ | TickerService para requisições automáticas em memória |
 
 ## 📱 Funcionalidades Implementadas
 
 ### Fluxo Principal
-1. **HomeViewModel** chama `UserRepository.getRandomUser()`
-2. **UserRepository** usa `ApiService` → faz `GET /api/`
-3. Resposta JSON → `UserModel.fromJson()`
-4. **UserRepository** salva no local storage
-5. **HomeView** exibe a lista atualizada
-6. **Ticker** repete o processo a cada 5 segundos
+1. **HomeViewModel** carrega usuários já salvos (persistidos) ao iniciar
+2. **TickerService** busca um usuário a cada 5s e emite no stream (somente memória)
+3. **HomeViewModel** adiciona o usuário recebido na lista em memória
+4. Persistência ocorre apenas se o usuário acionar "salvar" (Home/Detalhes)
+5. Ao navegar para Usuários Salvos, o app pausa ticker/comandos e retoma ao voltar
 
 ### Persistência
-- Todos os usuários obtidos da API são automaticamente persistidos
-- Usuários podem ser salvos/removidos individualmente
+- Apenas usuários marcados como salvos são persistidos
+- Usuários obtidos via ticker permanecem somente em memória
+- Salvar/remover reflete imediatamente na Home e nos Detalhes
 - Dados persistem entre sessões do aplicativo
 - Interface para gerenciar usuários salvos
 
